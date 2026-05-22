@@ -910,18 +910,28 @@
     function capturePhoto() {
       const video = document.getElementById('videoElement');
       const canvas = document.getElementById('capturedCanvas');
-      canvas.width = video.videoWidth || 1280;
-      canvas.height = video.videoHeight || 720;
+
+      // Limit resolution to 1568px max side (Anthropic API limit)
+      const MAX = 1568;
+      let w = video.videoWidth || 1280;
+      let h = video.videoHeight || 720;
+      if (w > MAX || h > MAX) {
+        const ratio = Math.min(MAX / w, MAX / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+      canvas.width = w;
+      canvas.height = h;
       const ctx = canvas.getContext('2d');
 
       // Mirror front camera horizontally for natural selfie orientation
       if (facingMode === 'user') {
-        ctx.translate(canvas.width, 0);
+        ctx.translate(w, 0);
         ctx.scale(-1, 1);
       }
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(video, 0, 0, w, h);
 
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       const base64 = dataUrl.split(',')[1];
       capturedImageData = { base64, mediaType: 'image/jpeg' };
 
@@ -968,13 +978,30 @@
       const reader = new FileReader();
       reader.onload = e => {
         const dataUrl = e.target.result;
-        const base64 = dataUrl.split(',')[1];
-        capturedImageData = { base64, mediaType: file.type };
-
-        document.getElementById('previewImage').src = dataUrl;
-        showElement('previewContainer');
-        document.getElementById('previewContainer').style.display = 'block';
-        setAnalyzeEnabled(true);
+        // Compress/resize uploaded image before storing
+        const img = new Image();
+        img.onload = () => {
+          const MAX = 1568;
+          let w = img.width, h = img.height;
+          if (w > MAX || h > MAX) {
+            const ratio = Math.min(MAX / w, MAX / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const offscreen = document.createElement('canvas');
+          offscreen.width = w;
+          offscreen.height = h;
+          offscreen.getContext('2d').drawImage(img, 0, 0, w, h);
+          const outType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+          const quality = outType === 'image/jpeg' ? 0.85 : undefined;
+          const compressed = offscreen.toDataURL(outType, quality);
+          capturedImageData = { base64: compressed.split(',')[1], mediaType: outType };
+          document.getElementById('previewImage').src = compressed;
+          showElement('previewContainer');
+          document.getElementById('previewContainer').style.display = 'block';
+          setAnalyzeEnabled(true);
+        };
+        img.src = dataUrl;
       };
       reader.readAsDataURL(file);
     }
@@ -1041,13 +1068,22 @@
         statusBadge.className = 'status-badge error';
         statusBadge.innerHTML = '❌ Σφάλμα';
 
-        let errMsg = 'Σφάλμα κατά την ανάλυση: ' + err.message;
+        // Try to extract the real Anthropic error message from the response body
+        let errMsg = err.message;
+        try {
+          const jsonMatch = err.message.match(/\{.*\}/s);
+          if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]);
+            const detail = parsed?.error?.message || parsed?.message;
+            if (detail) errMsg = detail;
+          }
+        } catch (_) {}
+
         if (err.message.includes('401')) errMsg = 'Μη έγκυρο API key. Παρακαλώ ελέγξτε το Anthropic API key σας.';
-        else if (err.message.includes('529') || err.message.includes('overloaded')) errMsg = 'Το API είναι προσωρινά υπερφορτωμένο. Παρακαλώ δοκιμάστε ξανά σε λίγο.';
-        else if (err.message.includes('400')) errMsg = 'Σφάλμα αιτήματος. Η εικόνα μπορεί να μην υποστηρίζεται.';
+        else if (err.message.includes('529') || errMsg.toLowerCase().includes('overloaded')) errMsg = 'Το API είναι προσωρινά υπερφορτωμένο. Παρακαλώ δοκιμάστε ξανά σε λίγο.';
         else if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError')) errMsg = 'Σφάλμα δικτύου. Ελέγξτε τη σύνδεσή σας στο internet.';
 
-        output.textContent = errMsg;
+        output.textContent = 'Σφάλμα: ' + errMsg;
       } finally {
         isAnalyzing = false;
         analyzeBtn.disabled = false;
@@ -1107,7 +1143,7 @@
           'anthropic-dangerous-direct-browser-access': 'true'
         },
         body: JSON.stringify({
-          model: 'claude-opus-4-7',
+          model: 'claude-opus-4-5',
           max_tokens: 4096,
           stream: true,
           system: systemPrompt,
