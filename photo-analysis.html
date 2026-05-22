@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Αναλυτής Φωτογραφιών AI</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #12121a;
+      --bg-card: rgba(255, 255, 255, 0.04);
+      --bg-card-hover: rgba(255, 255, 255, 0.07);
+      --accent: #6c63ff;
+      --accent-light: #8b84ff;
+      --accent-glow: rgba(108, 99, 255, 0.3);
+      --text-primary: #f0f0f5;
+      --text-secondary: #9090a8;
+      --text-muted: #5a5a72;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-accent: rgba(108, 99, 255, 0.4);
+      --success: #4ade80;
+      --error: #f87171;
+      --warning: #fbbf24;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background gradient orbs */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -30%;
+      left: -20%;
+      width: 70%;
+      height: 70%;
+      background: radial-gradient(circle, rgba(108, 99, 255, 0.08) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -30%;
+      right: -20%;
+      width: 60%;
+      height: 60%;
+      background: radial-gradient(circle, rgba(99, 179, 255, 0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px 16px 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .logo-icon {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, var(--accent), #9b8cff);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 0 30px var(--accent-glow);
+    }
+
+    h1 {
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff 0%, var(--accent-light) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s;
+    }
+
+    .card:hover {
+      border-color: rgba(108, 99, 255, 0.2);
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title span {
+      color: var(--accent-light);
+    }
+
+    /* API Key section */
+    .api-key-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .input-wrapper {
+      position: relative;
+      flex: 1;
+    }
+
+    input[type="password"], input[type="text"] {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      font-family: 'Courier New', monospace;
+    }
+
+    input:focus {
+      border-color: var(--border-accent);
+      box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.1);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #8b7cf8);
+      color: white;
+      box-shadow: 0 4px 20px rgba(108, 99, 255, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(108, 99, 255, 0.4);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 8px 12px;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Tab switcher */
+    .tabs {
+      display: flex;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px;
+      border-radius: 9px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      color: var(--text-secondary);
+      background: transparent;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 2px 12px rgba(108, 99, 255, 0.35);
+    }
+
+    .tab:not(.active):hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    /* Camera section */
+    .camera-container {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #000;
+      aspect-ratio: 4/3;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #videoElement {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    #capturedCanvas {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+
+    .camera-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted);
+    }
+
+    .camera-placeholder svg {
+      opacity: 0.4;
+    }
+
+    .camera-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .camera-controls .btn {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    /* Upload section */
+    .upload-area {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .upload-area:hover, .upload-area.drag-over {
+      border-color: var(--border-accent);
+      background: rgba(108, 99, 255, 0.05);
+    }
+
+    .upload-area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      font-size: 3rem;
+      margin-bottom: 12px;
+    }
+
+    .upload-area p {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    .upload-area small {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    /* Preview image */
+    .preview-container {
+      margin-top: 16px;
+      display: none;
+      position: relative;
+    }
+
+    .preview-container.visible {
+      display: block;
+    }
+
+    #previewImage {
+      width: 100%;
+      border-radius: 12px;
+      max-height: 400px;
+      object-fit: contain;
+      background: rgba(0,0,0,0.3);
+    }
+
+    .preview-remove {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0,0,0,0.7);
+      border: none;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      color: white;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .preview-remove:hover {
+      background: rgba(248, 113, 113, 0.8);
+    }
+
+    /* Analyze button */
+    .analyze-btn {
+      width: 100%;
+      padding: 16px;
+      font-size: 1rem;
+      border-radius: 14px;
+      margin-top: 4px;
+    }
+
+    /* Results section */
+    .results-card {
+      display: none;
+    }
+
+    .results-card.visible {
+      display: block;
+    }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .status-badge.analyzing {
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--warning);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+    }
+
+    .status-badge.done {
+      background: rgba(74, 222, 128, 0.12);
+      color: var(--success);
+      border: 1px solid rgba(74, 222, 128, 0.25);
+    }
+
+    .status-badge.error {
+      background: rgba(248, 113, 113, 0.12);
+      color: var(--error);
+      border: 1px solid rgba(248, 113, 113, 0.25);
+    }
+
+    .pulse {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.7); }
+    }
+
+    #analysisOutput {
+      font-size: 0.92rem;
+      line-height: 1.75;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    #analysisOutput h1, #analysisOutput h2, #analysisOutput h3 {
+      color: var(--accent-light);
+      margin: 1.2em 0 0.5em;
+      font-size: 1em;
+    }
+
+    /* Markdown-like formatting */
+    .analysis-text {
+      font-size: 0.92rem;
+      line-height: 1.75;
+      color: var(--text-primary);
+    }
+
+    .analysis-section {
+      margin-bottom: 1.4em;
+    }
+
+    .analysis-section-title {
+      color: var(--accent-light);
+      font-weight: 700;
+      font-size: 0.95em;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .analysis-section-title::before {
+      content: '';
+      display: inline-block;
+      width: 3px;
+      height: 14px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    /* Copy button */
+    .copy-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      cursor: pointer;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover {
+      color: var(--text-primary);
+      border-color: rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.05);
+    }
+
+    .copy-btn.copied {
+      color: var(--success);
+      border-color: rgba(74, 222, 128, 0.3);
+    }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Error/info messages */
+    .message {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .message.visible {
+      display: block;
+    }
+
+    .message.error {
+      background: rgba(248, 113, 113, 0.1);
+      border: 1px solid rgba(248, 113, 113, 0.25);
+      color: var(--error);
+    }
+
+    .message.info {
+      background: rgba(108, 99, 255, 0.08);
+      border: 1px solid var(--border-accent);
+      color: var(--accent-light);
+    }
+
+    /* API key saved indicator */
+    .api-key-saved {
+      font-size: 0.78rem;
+      color: var(--success);
+      margin-top: 6px;
+      display: none;
+    }
+
+    .api-key-saved.visible {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      margin-top: 20px;
+    }
+
+    /* Mobile adjustments */
+    @media (max-width: 600px) {
+      .camera-controls {
+        flex-direction: column;
+      }
+
+      .api-key-row {
+        flex-direction: column;
+      }
+
+      .results-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+    }
+
+    /* Flip camera icon mirror effect */
+    .mirror {
+      transform: scaleX(-1);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="logo">
+        <div class="logo-icon">🔍</div>
+        <h1>Αναλυτής Φωτογραφιών AI</h1>
+      </div>
+      <p class="subtitle">Λεπτομερής ανάλυση εικόνων με τεχνητή νοημοσύνη Claude claude-opus-4-7</p>
+    </header>
+
+    <!-- API Key Card -->
+    <div class="card">
+      <div class="card-title"><span>🔑</span> Anthropic API Key</div>
+      <div class="api-key-row">
+        <div class="input-wrapper">
+          <input type="password" id="apiKeyInput" placeholder="sk-ant-api..." autocomplete="off">
+        </div>
+        <button class="btn btn-secondary" id="toggleKeyVisibility" title="Εμφάνιση/Απόκρυψη">👁</button>
+        <button class="btn btn-secondary" id="saveKeyBtn">💾 Αποθήκευση</button>
+      </div>
+      <div class="api-key-saved" id="apiKeySaved">✅ Το κλειδί αποθηκεύτηκε τοπικά</div>
+      <div class="message info" id="apiKeyInfo">
+        Το API key αποθηκεύεται μόνο στο πρόγραμμα περιήγησής σας (localStorage). Δεν αποστέλλεται πουθενά εκτός από το Anthropic API.
+      </div>
+    </div>
+
+    <!-- Input Card -->
+    <div class="card">
+      <div class="card-title"><span>📷</span> Εισαγωγή Εικόνας</div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab active" id="tabCamera" onclick="switchTab('camera')">
+          📷 Κάμερα
+        </button>
+        <button class="tab" id="tabUpload" onclick="switchTab('upload')">
+          📁 Μεταφόρτωση
+        </button>
+      </div>
+
+      <!-- Camera Panel -->
+      <div id="panelCamera">
+        <div class="camera-container" id="cameraContainer">
+          <video id="videoElement" autoplay playsinline></video>
+          <canvas id="capturedCanvas"></canvas>
+          <div class="camera-placeholder" id="cameraPlaceholder">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <p>Κάμερα ανενεργή</p>
+            <small>Πατήστε «Έναρξη Κάμερας» για να ξεκινήσετε</small>
+          </div>
+        </div>
+
+        <div class="camera-controls">
+          <button class="btn btn-secondary" id="startCameraBtn" onclick="startCamera()">
+            ▶ Έναρξη Κάμερας
+          </button>
+          <button class="btn btn-secondary" id="flipCameraBtn" onclick="flipCamera()" style="display:none">
+            🔄 Αναστροφή
+          </button>
+          <button class="btn btn-primary" id="captureBtn" onclick="capturePhoto()" style="display:none">
+            📸 Λήψη Φωτογραφίας
+          </button>
+          <button class="btn btn-secondary" id="retakeBtn" onclick="retakePhoto()" style="display:none">
+            🔁 Νέα Λήψη
+          </button>
+          <button class="btn btn-secondary" id="stopCameraBtn" onclick="stopCamera()" style="display:none">
+            ⏹ Διακοπή
+          </button>
+        </div>
+
+        <div class="message error" id="cameraError"></div>
+      </div>
+
+      <!-- Upload Panel -->
+      <div id="panelUpload" style="display:none">
+        <div class="upload-area" id="uploadArea">
+          <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
+          <div class="upload-icon">🖼️</div>
+          <p><strong>Σύρετε και αποθέστε μια εικόνα</strong></p>
+          <p>ή κάντε κλικ για επιλογή αρχείου</p>
+          <small>JPEG, PNG, GIF, WEBP — Μέγιστο 10MB</small>
+        </div>
+
+        <div class="preview-container" id="previewContainer">
+          <img id="previewImage" alt="Προεπισκόπηση">
+          <button class="preview-remove" onclick="clearUpload()" title="Αφαίρεση εικόνας">✕</button>
+        </div>
+      </div>
+
+      <!-- Analyze Button -->
+      <button class="btn btn-primary analyze-btn" id="analyzeBtn" onclick="analyzePhoto()" disabled>
+        🔍 Ανάλυση Φωτογραφίας
+      </button>
+    </div>
+
+    <!-- Results Card -->
+    <div class="card results-card" id="resultsCard">
+      <div class="results-header">
+        <div class="card-title" style="margin-bottom:0"><span>📋</span> Αποτέλεσμα Ανάλυσης</div>
+        <div style="display:flex; align-items:center; gap:10px">
+          <div class="status-badge analyzing" id="statusBadge" style="display:none">
+            <span class="pulse"></span> Ανάλυση...
+          </div>
+          <button class="copy-btn" id="copyBtn" onclick="copyResults()" style="display:none">
+            📋 Αντιγραφή
+          </button>
+        </div>
+      </div>
+      <div id="analysisOutput"></div>
+    </div>
+
+    <footer>
+      Powered by Claude claude-opus-4-7 Vision API &bull; Ανάλυση εικόνων με τεχνητή νοημοσύνη
+    </footer>
+  </div>
+
+  <script>
+    // ─── State ─────────────────────────────────────────────────────────────────
+    let currentTab = 'camera';
+    let currentStream = null;
+    let facingMode = 'environment'; // 'environment' = rear, 'user' = front
+    let capturedImageData = null;   // { base64, mediaType } from camera or upload
+    let isAnalyzing = false;
+
+    // ─── Init ──────────────────────────────────────────────────────────────────
+    (function init() {
+      const savedKey = localStorage.getItem('anthropic_api_key');
+      if (savedKey) {
+        document.getElementById('apiKeyInput').value = savedKey;
+        showElement('apiKeySaved');
+      }
+
+      // Drag & drop
+      const uploadArea = document.getElementById('uploadArea');
+      uploadArea.addEventListener('dragover', e => {
+        e.preventDefault();
+        uploadArea.classList.add('drag-over');
+      });
+      uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+      uploadArea.addEventListener('drop', e => {
+        e.preventDefault();
+        uploadArea.classList.remove('drag-over');
+        const file = e.dataTransfer?.files?.[0];
+        if (file) processImageFile(file);
+      });
+    })();
+
+    // ─── Utility ───────────────────────────────────────────────────────────────
+    function showElement(id) {
+      document.getElementById(id)?.classList.add('visible');
+    }
+
+    function hideElement(id) {
+      document.getElementById(id)?.classList.remove('visible');
+    }
+
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      if (el) { el.textContent = msg; el.classList.add('visible'); }
+    }
+
+    function hideError(id) {
+      document.getElementById(id)?.classList.remove('visible');
+    }
+
+    function setAnalyzeEnabled(enabled) {
+      document.getElementById('analyzeBtn').disabled = !enabled;
+    }
+
+    // ─── API Key ───────────────────────────────────────────────────────────────
+    document.getElementById('saveKeyBtn').addEventListener('click', () => {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (!key) return;
+      localStorage.setItem('anthropic_api_key', key);
+      showElement('apiKeySaved');
+      setTimeout(() => hideElement('apiKeySaved'), 3000);
+    });
+
+    document.getElementById('toggleKeyVisibility').addEventListener('click', () => {
+      const input = document.getElementById('apiKeyInput');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('apiKeyInput').addEventListener('focus', () => {
+      showElement('apiKeyInfo');
+    });
+
+    document.getElementById('apiKeyInput').addEventListener('blur', () => {
+      hideElement('apiKeyInfo');
+    });
+
+    // ─── Tabs ──────────────────────────────────────────────────────────────────
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tabCamera').classList.toggle('active', tab === 'camera');
+      document.getElementById('tabUpload').classList.toggle('active', tab === 'upload');
+      document.getElementById('panelCamera').style.display = tab === 'camera' ? '' : 'none';
+      document.getElementById('panelUpload').style.display = tab === 'upload' ? '' : 'none';
+
+      if (tab !== 'camera') {
+        stopCamera();
+        // Keep capturedImageData only if upload has data
+        if (tab === 'upload' && !document.getElementById('previewContainer').classList.contains('visible')) {
+          capturedImageData = null;
+          setAnalyzeEnabled(false);
+        }
+      } else {
+        // Switching to camera — clear upload state
+        capturedImageData = null;
+        setAnalyzeEnabled(false);
+      }
+    }
+
+    // ─── Camera ────────────────────────────────────────────────────────────────
+    async function startCamera() {
+      hideError('cameraError');
+      try {
+        const constraints = {
+          video: {
+            facingMode: facingMode,
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          }
+        };
+        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const video = document.getElementById('videoElement');
+        video.srcObject = currentStream;
+        await video.play();
+
+        // UI transitions
+        video.style.display = 'block';
+        document.getElementById('capturedCanvas').style.display = 'none';
+        document.getElementById('cameraPlaceholder').style.display = 'none';
+        document.getElementById('startCameraBtn').style.display = 'none';
+        document.getElementById('flipCameraBtn').style.display = '';
+        document.getElementById('captureBtn').style.display = '';
+        document.getElementById('retakeBtn').style.display = 'none';
+        document.getElementById('stopCameraBtn').style.display = '';
+
+        capturedImageData = null;
+        setAnalyzeEnabled(false);
+      } catch (err) {
+        let msg = 'Αδυναμία πρόσβασης στην κάμερα.';
+        if (err.name === 'NotAllowedError') msg = 'Η πρόσβαση στην κάμερα απορρίφθηκε. Παρακαλώ δώστε άδεια στο πρόγραμμα περιήγησης.';
+        else if (err.name === 'NotFoundError') msg = 'Δεν βρέθηκε κάμερα στη συσκευή σας.';
+        else if (err.name === 'NotReadableError') msg = 'Η κάμερα χρησιμοποιείται από άλλη εφαρμογή.';
+        showError('cameraError', msg);
+      }
+    }
+
+    function stopCamera() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      const video = document.getElementById('videoElement');
+      video.srcObject = null;
+      video.style.display = 'none';
+      document.getElementById('capturedCanvas').style.display = 'none';
+      document.getElementById('cameraPlaceholder').style.display = '';
+      document.getElementById('startCameraBtn').style.display = '';
+      document.getElementById('flipCameraBtn').style.display = 'none';
+      document.getElementById('captureBtn').style.display = 'none';
+      document.getElementById('retakeBtn').style.display = 'none';
+      document.getElementById('stopCameraBtn').style.display = 'none';
+      capturedImageData = null;
+      setAnalyzeEnabled(false);
+    }
+
+    async function flipCamera() {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      if (currentStream) {
+        stopCamera();
+        await startCamera();
+      }
+    }
+
+    function capturePhoto() {
+      const video = document.getElementById('videoElement');
+      const canvas = document.getElementById('capturedCanvas');
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      const ctx = canvas.getContext('2d');
+
+      // Mirror front camera horizontally for natural selfie orientation
+      if (facingMode === 'user') {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const base64 = dataUrl.split(',')[1];
+      capturedImageData = { base64, mediaType: 'image/jpeg' };
+
+      // Stop live video, show still
+      video.style.display = 'none';
+      canvas.style.display = 'block';
+
+      document.getElementById('captureBtn').style.display = 'none';
+      document.getElementById('flipCameraBtn').style.display = 'none';
+      document.getElementById('retakeBtn').style.display = '';
+
+      setAnalyzeEnabled(true);
+    }
+
+    function retakePhoto() {
+      const canvas = document.getElementById('capturedCanvas');
+      canvas.style.display = 'none';
+      const video = document.getElementById('videoElement');
+      video.style.display = 'block';
+      document.getElementById('retakeBtn').style.display = 'none';
+      document.getElementById('captureBtn').style.display = '';
+      document.getElementById('flipCameraBtn').style.display = '';
+      capturedImageData = null;
+      setAnalyzeEnabled(false);
+    }
+
+    // ─── Upload ────────────────────────────────────────────────────────────────
+    function handleFileSelect(event) {
+      const file = event.target.files?.[0];
+      if (file) processImageFile(file);
+    }
+
+    function processImageFile(file) {
+      const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowed.includes(file.type)) {
+        alert('Μη υποστηριζόμενη μορφή εικόνας. Χρησιμοποιήστε JPEG, PNG, GIF ή WEBP.');
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        alert('Το αρχείο είναι μεγαλύτερο από 10MB.');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const dataUrl = e.target.result;
+        const base64 = dataUrl.split(',')[1];
+        capturedImageData = { base64, mediaType: file.type };
+
+        document.getElementById('previewImage').src = dataUrl;
+        showElement('previewContainer');
+        document.getElementById('previewContainer').style.display = 'block';
+        setAnalyzeEnabled(true);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearUpload() {
+      capturedImageData = null;
+      document.getElementById('previewImage').src = '';
+      document.getElementById('previewContainer').style.display = 'none';
+      hideElement('previewContainer');
+      document.getElementById('fileInput').value = '';
+      setAnalyzeEnabled(false);
+    }
+
+    // ─── Analysis ──────────────────────────────────────────────────────────────
+    async function analyzePhoto() {
+      if (isAnalyzing || !capturedImageData) return;
+
+      const apiKey = document.getElementById('apiKeyInput').value.trim();
+      if (!apiKey) {
+        alert('Παρακαλώ εισάγετε το Anthropic API key σας.');
+        document.getElementById('apiKeyInput').focus();
+        return;
+      }
+
+      isAnalyzing = true;
+      const analyzeBtn = document.getElementById('analyzeBtn');
+      analyzeBtn.disabled = true;
+      analyzeBtn.innerHTML = '<span class="spinner"></span> Σε εξέλιξη...';
+
+      // Show results card
+      const resultsCard = document.getElementById('resultsCard');
+      resultsCard.classList.add('visible');
+      const output = document.getElementById('analysisOutput');
+      output.textContent = '';
+
+      // Status badge
+      const statusBadge = document.getElementById('statusBadge');
+      statusBadge.className = 'status-badge analyzing';
+      statusBadge.innerHTML = '<span class="pulse"></span> Ανάλυση...';
+      statusBadge.style.display = '';
+      document.getElementById('copyBtn').style.display = 'none';
+
+      // Scroll to results
+      resultsCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      try {
+        await callClaudeAPIStreaming(
+          capturedImageData.base64,
+          capturedImageData.mediaType,
+          apiKey,
+          (chunk) => {
+            output.textContent += chunk;
+          }
+        );
+
+        statusBadge.className = 'status-badge done';
+        statusBadge.innerHTML = '✅ Ολοκληρώθηκε';
+        document.getElementById('copyBtn').style.display = '';
+
+        // Render formatted output
+        renderAnalysis(output.textContent);
+
+      } catch (err) {
+        statusBadge.className = 'status-badge error';
+        statusBadge.innerHTML = '❌ Σφάλμα';
+
+        let errMsg = 'Σφάλμα κατά την ανάλυση: ' + err.message;
+        if (err.message.includes('401')) errMsg = 'Μη έγκυρο API key. Παρακαλώ ελέγξτε το Anthropic API key σας.';
+        else if (err.message.includes('529') || err.message.includes('overloaded')) errMsg = 'Το API είναι προσωρινά υπερφορτωμένο. Παρακαλώ δοκιμάστε ξανά σε λίγο.';
+        else if (err.message.includes('400')) errMsg = 'Σφάλμα αιτήματος. Η εικόνα μπορεί να μην υποστηρίζεται.';
+        else if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError')) errMsg = 'Σφάλμα δικτύου. Ελέγξτε τη σύνδεσή σας στο internet.';
+
+        output.textContent = errMsg;
+      } finally {
+        isAnalyzing = false;
+        analyzeBtn.disabled = false;
+        analyzeBtn.innerHTML = '🔍 Ανάλυση Φωτογραφίας';
+      }
+    }
+
+    // ─── Claude API Streaming ──────────────────────────────────────────────────
+    async function callClaudeAPIStreaming(imageBase64, mediaType, apiKey, onChunk) {
+      const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+      const safeMediaType = validTypes.includes(mediaType) ? mediaType : 'image/jpeg';
+
+      const systemPrompt = `Είσαι ένας εξαιρετικά ακριβής και λεπτομερής αναλυτής φωτογραφιών και εικόνων.
+Αναλύεις κάθε εικόνα με απόλυτη σχολαστικότητα, λεπτομέρεια και ακρίβεια.
+Χρησιμοποιείς ΠΑΝΤΑ δομημένη μορφή με αριθμημένες επικεφαλίδες.
+Γράφεις ΠΑΝΤΑ αποκλειστικά στα Ελληνικά.
+Δεν παραλείπεις κανένα ορατό στοιχείο της εικόνας.
+Περιγράφεις με απόλυτη ακρίβεια χρώματα, σχήματα, υφές, φωτισμό και κάθε λεπτομέρεια.
+Η ανάλυσή σου είναι εξαντλητική και αντικειμενική.`;
+
+      const userPrompt = `Αναλύσε αυτή τη φωτογραφία με απόλυτη λεπτομέρεια και σχολαστικότητα.
+Ακολούθησε αυστηρά την παρακάτω δομή με 9 ενότητες:
+
+**1. ΓΕΝΙΚΗ ΠΕΡΙΓΡΑΦΗ**
+Σύντομη, σαφής συνολική περιγραφή της εικόνας.
+
+**2. ΚΥΡΙΑ ΣΤΟΙΧΕΙΑ ΚΑΙ ΑΝΤΙΚΕΙΜΕΝΑ**
+Λεπτομερής περιγραφή κάθε κύριου αντικειμένου/υποκειμένου — σχήμα, μέγεθος, θέση, υλικό.
+
+**3. ΠΕΡΙΒΑΛΛΟΝ ΚΑΙ ΣΚΗΝΙΚΟ**
+Χώρος (εσωτερικός/εξωτερικός), τοποθεσία, εποχή, καιρικές συνθήκες αν είναι εμφανείς.
+
+**4. ΧΡΩΜΑΤΑ ΚΑΙ ΦΩΤΙΣΜΟΣ**
+Κυρίαρχα χρώματα, τόνοι, αποχρώσεις. Τύπος φωτισμού, σκιές, αντίθεση, κατεύθυνση φωτός.
+
+**5. ΛΕΠΤΟΜΕΡΕΙΕΣ ΚΑΙ ΥΦΕΣ**
+Υφές επιφανειών, μικρές λεπτομέρειες, patterns, σχέδια που ξεχωρίζουν.
+
+**6. ΚΕΙΜΕΝΟ ΚΑΙ ΓΡΑΦΙΚΑ**
+Κάθε ορατό κείμενο, γράμματα, αριθμοί, λογότυπα, σύμβολα — αντέγραψε τα ακριβώς.
+
+**7. ΔΡΑΣΗ ΚΑΙ ΑΦΗΓΗΣΗ**
+Τι συμβαίνει στην εικόνα; Κίνηση, αλληλεπίδραση, αφήγηση, ιστορία πίσω από τη σκηνή.
+
+**8. ΤΕΧΝΙΚΑ ΧΑΡΑΚΤΗΡΙΣΤΙΚΑ**
+Γωνία λήψης, εστιακό μήκος (εκτίμηση), βάθος πεδίου, ευκρίνεια, ποιότητα εικόνας.
+
+**9. ΣΥΝΑΙΣΘΗΜΑΤΙΚΟΣ ΤΟΝΟΣ ΚΑΙ ΕΡΜΗΝΕΙΑ**
+Διάθεση, ατμόσφαιρα, συναίσθημα που προκαλεί η εικόνα, συμβολισμοί, πιθανή πρόθεση φωτογράφου.`;
+
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-opus-4-7',
+          max_tokens: 4096,
+          stream: true,
+          system: systemPrompt,
+          messages: [{
+            role: 'user',
+            content: [
+              {
+                type: 'image',
+                source: {
+                  type: 'base64',
+                  media_type: safeMediaType,
+                  data: imageBase64
+                }
+              },
+              {
+                type: 'text',
+                text: userPrompt
+              }
+            ]
+          }]
+        })
+      });
+
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => '');
+        throw new Error(`HTTP ${response.status}: ${errBody}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const data = line.slice(6).trim();
+          if (data === '[DONE]') return;
+
+          try {
+            const event = JSON.parse(data);
+            if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+              onChunk(event.delta.text);
+            }
+          } catch (_) {
+            // skip malformed SSE lines
+          }
+        }
+      }
+    }
+
+    // ─── Render Analysis ───────────────────────────────────────────────────────
+    function renderAnalysis(rawText) {
+      const output = document.getElementById('analysisOutput');
+      // Convert **bold** and section headers to styled HTML
+      let html = rawText
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        // Section headers: **1. TITLE** → styled div
+        .replace(/\*\*(\d+\.\s+[^\*]+)\*\*/g, (_, title) =>
+          `<div class="analysis-section-title">${title}</div>`
+        )
+        // Remaining **bold** text
+        .replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>')
+        // *italic*
+        .replace(/\*([^\*]+)\*/g, '<em>$1</em>')
+        // Newlines to <br>
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/\n/g, '<br>');
+
+      output.innerHTML = `<p>${html}</p>`;
+    }
+
+    // ─── Copy results ──────────────────────────────────────────────────────────
+    function copyResults() {
+      const text = document.getElementById('analysisOutput').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.classList.add('copied');
+        btn.textContent = '✅ Αντιγράφηκε!';
+        setTimeout(() => {
+          btn.classList.remove('copied');
+          btn.textContent = '📋 Αντιγραφή';
+        }, 2000);
+      }).catch(() => {
+        alert('Αδυναμία αντιγραφής. Παρακαλώ επιλέξτε και αντιγράψτε χειροκίνητα.');
+      });
+    }
+  </script>
+</body>
+</html>
